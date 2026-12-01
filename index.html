@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0f2318">
 <title>AgriAlly — Smart Farming Assistant</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:,">
 <style>
 :root{
   --forest:#0f2318;--forest2:#1a3828;--green:#227a4a;--green2:#2d9e60;
@@ -97,7 +97,12 @@ a:hover{text-decoration:underline}
 }
 .crumb-wrap .crumb{font-size:12px;color:var(--muted);margin-bottom:2px}
 .crumb-wrap .page-title{font-size:20px;font-weight:800;letter-spacing:-.5px;color:var(--forest)}
-.top-actions{display:flex;align-items:center;gap:10px}
+.top-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+[hidden]{display:none!important}
+.drone-grid .drone-tile{pointer-events:auto;cursor:pointer;color:inherit}
+.drone-grid .drone-tile[aria-pressed="true"]{outline:3px solid white;outline-offset:-4px}
+#reports [aria-current="true"]{outline:2px solid var(--green);outline-offset:2px}
+.mapdot:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 .lang-select{
   border:1.5px solid var(--line);background:var(--paper);
   border-radius:var(--radius-sm);padding:8px 12px;color:var(--forest);
@@ -438,6 +443,41 @@ footer{
   .water-result{grid-template-columns:1fr 1fr}
   .topbar{margin-bottom:16px}
 }
+
+#listing-dialog{width:min(480px,calc(100% - 32px));max-height:calc(100% - 32px);margin:auto;padding:24px;border:1px solid var(--line);border-radius:var(--radius);color:var(--forest);box-shadow:var(--shadow-md)}
+#listing-dialog::backdrop{background:#0f231885}
+.trade-header,.trade-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#trade-form{display:grid;gap:10px}
+#trade-note{width:100%;padding:8px;border:1px solid var(--line);border-radius:var(--radius-sm);font:inherit;resize:vertical}
+#trade-total{font-weight:700}
+#trade-error{color:var(--red)}
+.market-card{width:100%;text-align:left;color:inherit;background:var(--paper);border:1px solid var(--line);overflow-wrap:anywhere}
+.market-card:hover,.market-card:focus-visible{border-color:var(--green)}
+#market-activity .alert{overflow-wrap:anywhere}
+#page-diagnosis button:disabled{opacity:.55;cursor:default}
+#crop-identification{margin:10px 0}
+.irrigation-actions{display:flex;gap:8px;flex-wrap:wrap}
+.irrigation-card{justify-content:space-between;flex-wrap:wrap;overflow-wrap:anywhere}
+#bigha-field[hidden],#irrigation-new[hidden]{display:none}
+.interface-switch{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;white-space:nowrap}
+@media(max-width:640px){.interface-switch{display:grid;gap:0}.interface-switch span{font-size:10px}.interface-switch select{padding-inline:4px}}
+.water-form{display:grid;gap:6px;margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.water-source-card{justify-content:space-between;flex-wrap:wrap;overflow-wrap:anywhere}
+.water-source-notes{white-space:pre-wrap}
+#water-entry-notes{width:100%;padding:9px;border:1px solid var(--line);border-radius:var(--radius-sm);font:inherit;resize:vertical}
+#water-cancel[hidden]{display:none}
+.drone-images{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin-top:12px}
+.drone-image-card{padding:12px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--paper);overflow-wrap:anywhere}
+.drone-overlay{position:relative;margin:8px 0}
+.drone-overlay canvas{display:block;width:100%;height:auto}
+.drone-grid{position:absolute;inset:0;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);pointer-events:none}
+.drone-tile{border:1px solid #fff9;min-height:0;padding:2px 4px;color:#fff;text-shadow:0 1px 3px #000,0 1px 4px #000;font-weight:800;font-size:12px}
+.drone-flagged{outline:3px solid #ffb528;outline-offset:-3px;background:#b9672230}
+.drone-green-count{font-weight:800}
+.drone-image-card ul{padding-inline-start:20px}
+#drone-start:disabled,#drone-listen:disabled{opacity:.55;cursor:default}
+#drone-disconnect[hidden]{display:none}
+#crop-photo-disease:empty,#crop-disease-status:empty{display:none}
 </style>
 </head>
 <body>
@@ -468,7 +508,6 @@ footer{
   <div class="nav-group advanced">
     <span class="nav-label">Advanced</span>
     <nav class="nav">
-      <button data-page="drone"><span class="ico">🚁</span><span class="navtext">Drone Scan</span></button>
       <button data-page="market"><span class="ico">🛒</span><span class="navtext">Farm Market</span></button>
       <button data-page="watersupply"><span class="ico">🚰</span><span class="navtext">Water Sources</span></button>
       <button data-page="sprinkler"><span class="ico">🚿</span><span class="navtext">AI Sprinkler</span></button>
@@ -499,16 +538,17 @@ footer{
       <div class="page-title" id="page-title-main">Dashboard</div>
     </div>
     <div class="top-actions">
-      <select class="lang-select" id="language" aria-label="Choose language">
+      <label class="interface-switch"><span id="interface-label">App language</span><select class="lang-select" id="interface-language"><option value="en">English</option><option value="hi">हिंदी</option></select></label>
+      <select class="lang-select" id="language" aria-label="Choose playback language" title="Choose playback language">
         <option value="en">🌐 English</option>
         <option value="hi">🇮🇳 हिन्दी</option>
         <option value="bho">भोजपुरी</option>
         <option value="ta">தமிழ்</option>
         <option value="te">తెలుగు</option>
       </select>
-      <div class="user-avatar">🌾</div>
+      <button class="btn btn-sm btn-outline" id="reset-demo">Reset Demo Data</button>
     </div>
-  </header>
+  </header><div style="padding:0 16px"><p id="farm-voice-status" class="sub" role="status"></p><audio id="farm-voice-audio" controls hidden></audio></div>
 
   <!-- ══ DASHBOARD ══ -->
   <section class="page active" id="page-dashboard">
@@ -520,11 +560,11 @@ footer{
         <button class="btn btn-primary" onclick="go('soil')">Check soil & water ↗</button>
       </div>
       <div class="hero-art">
-        <div class="hero-stats">
-          <div class="hero-stat"><span class="hs-val">146M</span><span class="hs-label">Farmers we serve</span></div>
-          <div class="hero-stat"><span class="hs-val">22</span><span class="hs-label">Languages</span></div>
-          <div class="hero-stat"><span class="hs-val">50+</span><span class="hs-label">Diseases detected</span></div>
-          <div class="hero-stat"><span class="hs-val">₹0</span><span class="hs-label">Cost to farmer</span></div>
+        <div class="hero-stats" id="farm-stats">
+          <div class="hero-stat"><span class="hs-val" id="dash-plan-count">0</span><span class="hs-label">Open irrigation plans</span></div>
+          <div class="hero-stat"><span class="hs-val" id="dash-source-count">0</span><span class="hs-label">Saved water sources</span></div>
+          <div class="hero-stat"><span class="hs-val" id="dash-incidents">0</span><span class="hs-label">Crop observations</span></div>
+          <div class="hero-stat"><span class="hs-val" id="dash-completed">0</span><span class="hs-label">Completed irrigation plans</span></div>
         </div>
       </div>
     </div>
@@ -538,12 +578,12 @@ footer{
       <div class="metric m-green">
         <div class="metric-top"><span class="metric-label">Water suggestion</span><div class="metric-icon">🚿</div></div>
         <strong id="dash-water">— L</strong>
-        <small>Estimated per irrigation</small>
+        <small id="dash-water-note">Calculator estimate per irrigation</small>
       </div>
       <div class="metric m-orange">
         <div class="metric-top"><span class="metric-label">Farm area</span><div class="metric-icon">🌱</div></div>
         <strong id="dash-area">1 acre</strong>
-        <small>Change in Soil & Water</small>
+        <small>Change in Soil & Irrigation</small>
       </div>
       <div class="metric m-purple">
         <div class="metric-top"><span class="metric-label">Farm status</span><div class="metric-icon">☀️</div></div>
@@ -552,18 +592,18 @@ footer{
       </div>
     </div>
 
+    <div class="panel" style="margin-top:16px"><h3>Next irrigation plan</h3><div id="dash-irrigation" class="sub"></div><p id="dash-source" class="sub"></p><p id="dash-sprinkler" class="sub"></p><p id="dash-weather" class="sub"></p><p id="dash-scan" class="sub"></p><div class="irrigation-actions"><button id="dash-briefing" class="btn btn-dark btn-sm">Listen to today’s plan</button><button id="dash-find-water" class="btn btn-sm">Find a water source</button><button id="dash-done" class="btn btn-sm" hidden>Mark done</button></div></div>
     <div class="section-head">
       <div class="sh-left"><h2>Your farm toolkit</h2><p style="color:var(--muted);font-size:13px;margin-top:4px">Everything important, in one easy place</p></div>
-      <span class="tag">14 smart tools</span>
+      <span class="tag">Farm tools</span>
     </div>
     <div class="feature-grid">
       <article class="feature-card" onclick="go('soil')"><div class="feature-icon fi-blue">💧</div><h3>Soil & Irrigation</h3><p>Upload a soil photo, record a sensor reading, and estimate water needs for your crop and land area.</p><button class="text-btn">Open tool ↗</button></article>
       <article class="feature-card" onclick="go('diagnosis')"><div class="feature-icon fi-green">🩺</div><h3>Crop Doctor</h3><p>Upload a leaf or crop photo and get a guided symptom check with safe next steps.</p><button class="text-btn">Check crop ↗</button></article>
       <article class="feature-card" onclick="go('alerts')"><div class="feature-icon fi-orange">🔔</div><h3>Early Alerts</h3><p>Track weather risks, irrigation reminders, and preventive actions before problems grow.</p><button class="text-btn">View alerts ↗</button></article>
-      <article class="feature-card" onclick="speakAdvice()"><div class="feature-icon fi-teal">🗣️</div><h3>Voice in your language</h3><p>Listen to practical advice instead of reading a long report. Hindi, Bhojpuri & more.</p><button class="text-btn">▶ Play sample</button></article>
+      <article class="feature-card" onclick="playFarmBriefing()"><div class="feature-icon fi-teal">🗣️</div><h3>Voice in your language</h3><p>Listen to practical advice instead of reading a long report. Hindi, Bhojpuri & more.</p><button class="text-btn">▶ Listen to farm briefing</button></article>
       <article class="feature-card" onclick="go('schemes')"><div class="feature-icon fi-amber">🇮🇳</div><h3>Scheme Navigator</h3><p>Explore government support programmes and verify eligibility through official portals.</p><button class="text-btn">Find support ↗</button></article>
       <article class="feature-card" onclick="go('community')"><div class="feature-icon fi-purple">🗺️</div><h3>Community Watch</h3><p>See a demo outbreak map and understand how nearby reports can help spot disease patterns.</p><button class="text-btn">Explore map ↗</button></article>
-      <article class="feature-card" onclick="go('drone')"><div class="feature-icon fi-blue">🚁</div><h3>Drone Field Scan</h3><p>Upload aerial field photos to prepare a comprehensive field and soil assessment.</p><button class="text-btn">Scan my field ↗</button></article>
       <article class="feature-card" onclick="go('market')"><div class="feature-icon fi-green">🛒</div><h3>Farmer Marketplace</h3><p>Explore buying and selling listings, compare prices and connect with nearby farmers.</p><button class="text-btn">Open marketplace ↗</button></article>
       <article class="feature-card" onclick="go('watersupply')"><div class="feature-icon fi-teal">🚰</div><h3>Water Sources</h3><p>Record and find irrigation water sources, availability and contact details.</p><button class="text-btn">Find water ↗</button></article>
       <article class="feature-card" onclick="go('sprinkler')"><div class="feature-icon fi-blue">🚿</div><h3>AI Sprinkler Command</h3><p>Create an irrigation plan from crop, soil moisture and field area before confirming manually.</p><button class="text-btn">Plan irrigation ↗</button></article>
@@ -577,7 +617,7 @@ footer{
       <div class="sh-left"><h2>Today's farm checklist</h2><p style="color:var(--muted);font-size:13px;margin-top:4px">Small actions prevent avoidable losses</p></div>
     </div>
     <div class="panel">
-      <div class="checklist">
+      <div class="checklist" id="daily-checklist">
         <label><input type="checkbox"> Check soil near the root zone before watering.</label>
         <label><input type="checkbox"> Look at the underside of leaves for pests or spots.</label>
         <label><input type="checkbox"> Check the local weather forecast before spraying.</label>
@@ -607,15 +647,30 @@ footer{
       </div>
       <div class="panel">
         <div class="panel-head"><div><h3>02 · Irrigation calculator</h3><p class="sub">Estimate a starting amount from your field details.</p></div></div>
-        <div class="field"><label for="area">Field area</label><input type="number" id="area" value="1" min="0.01" step="0.1"></div>
+        <div class="field"><label for="area">Field area</label><input type="number" id="area" value="1" min="0.01" step="any" required></div>
         <div class="row">
           <div class="field"><label for="area-unit">Unit</label><select id="area-unit"><option value="acre">Acre</option><option value="hectare">Hectare</option><option value="bigha">Bigha</option></select></div>
           <div class="field"><label for="stage">Crop stage</label><select id="stage"><option value="early">Early growth</option><option value="vegetative" selected>Vegetative</option><option value="flowering">Flowering / fruiting</option><option value="mature">Maturity</option></select></div>
         </div>
-        <div class="field"><label for="target-mm">Planned irrigation depth (mm)</label><input type="number" id="target-mm" value="10" min="1" max="100" step="1"></div>
+        <div class="field" id="bigha-field" hidden><label for="bigha-size">Square metres per local bigha</label><input type="number" id="bigha-size" value="2500" min="1" step="any" required><p class="sub">Bigha varies by location. Replace this example with your local conversion.</p></div>
+        <div class="field"><label for="target-mm">Planned irrigation depth (mm)</label><input type="number" id="target-mm" value="10" min="1" max="100" step="1" required></div>
         <div class="field"><label for="efficiency">Application efficiency</label><select id="efficiency"><option value=".9">Drip / well-managed (90%)</option><option value=".75" selected>Sprinkler / average (75%)</option><option value=".6">Surface / lower (60%)</option></select></div>
         <button class="btn btn-dark" style="width:100%;margin-top:4px" onclick="calcWater()">Calculate water needed</button>
-        <div class="result show" id="calc-result"><h4>💦 Your estimate</h4><div class="big-number" id="calc-litres">40,470 L</div><p id="calc-detail">For 1 acre at 10 mm depth and 75% efficiency.</p><div class="notice">1 mm over 1 m² = 1 litre. Actual irrigation depends on root-zone moisture, crop stage, rainfall, soil and local recommendations.</div></div>
+        <div class="result show" id="calc-result"><h4>💦 Your estimate</h4><div class="big-number" id="calc-litres">53,958 L</div><p id="calc-detail">For 1 acre at 10 mm depth and 75% efficiency.</p><div class="notice">1 mm over 1 m² = 1 litre. Actual irrigation depends on root-zone moisture, crop stage, rainfall, soil and local recommendations.</div></div>
+        <div class="irrigation-actions" style="margin-top:12px"><button type="button" id="calc-mic" class="btn btn-sm">Speak field details</button><button type="button" id="calc-listen" class="btn btn-sm">Listen to estimate</button><button type="button" id="calc-find-water" class="btn btn-sm">Find a water source</button></div><p id="calc-speech-status" class="sub" role="status"></p><form id="irrigation-save" style="margin-top:16px">
+          <h3>Save an irrigation plan</h3><p id="plan-source" class="sub"></p>
+          <div class="row">
+            <div class="field"><label for="irrigation-field">Field name</label><input id="irrigation-field" maxlength="80" placeholder="e.g. North field" required></div>
+            <div class="field"><label for="irrigation-date">Planned date</label><input id="irrigation-date" type="date" required></div>
+          </div>
+          <div class="irrigation-actions">
+            <button type="submit" id="irrigation-submit" class="btn btn-dark">Save plan</button>
+            <button type="button" id="irrigation-new" class="btn" hidden>New plan</button>
+          </div>
+          <p id="irrigation-status" class="sub" role="status"></p>
+        </form>
+        <h3 style="margin-top:16px">Saved irrigation plans</h3>
+        <div id="irrigation-list" class="alert-list"></div>
         <div class="section-head" style="margin-top:20px"><div><h3 style="font-size:15px">Quick field tips</h3></div></div>
         <div class="alert-list"><div class="alert"><div class="alert-icon green">🌱</div><div><b>Check below the surface</b><small>Topsoil can look dry while root zone is still moist.</small></div></div><div class="alert"><div class="alert-icon blue">🌧️</div><div><b>Account for rainfall</b><small>Delay or reduce irrigation if rain is expected.</small></div></div><div class="alert"><div class="alert-icon">🧪</div><div><b>Know your soil</b><small>Texture and crop stage change how often you irrigate.</small></div></div></div>
       </div>
@@ -628,17 +683,27 @@ footer{
       <div><h2>Crop Doctor</h2><p>Photo-assisted crop health check with practical next steps</p></div>
       <span class="ph-icon">🩺</span>
     </div>
+    <p style="margin-bottom:12px"><a href="#field-photo-scan">Scan aerial field photos ↓</a></p>
     <div class="grid2">
       <div class="panel">
         <div class="panel-head"><div><h3>Upload a leaf or crop photo</h3><p class="sub">Use a sharp photo in natural light; include affected and healthy areas.</p></div></div>
         <div class="dropzone"><span class="dz-icon">🍃</span><strong>Choose crop photo</strong><span>Leaf, stem, fruit or whole plant</span><img id="crop-preview" alt="Crop photo preview" style="display:none"><input id="crop-file" type="file" accept="image/*" capture="environment" aria-label="Upload crop photo"></div>
-        <div class="row">
-          <div class="field"><label for="diag-crop">Crop type</label><select id="diag-crop"><option>Wheat</option><option>Rice / Paddy</option><option>Tomato</option><option>Maize</option><option>Potato</option><option>Mustard</option><option>Other</option></select></div>
-          <div class="field"><label for="symptom">Main symptom</label><select id="symptom"><option value="spots">Spots / lesions</option><option value="yellow">Yellowing leaves</option><option value="wilting">Wilting / curling</option><option value="holes">Holes / insects</option><option value="stunted">Slow growth</option></select></div>
+        <p id="crop-identification" class="sub" role="status">Choose a photo to identify the crop.</p>
+        <p class="sub" id="crop-photo-symptom" role="status"></p>
+        <p id="crop-photo-disease" role="status"></p>
+        <p class="sub" id="crop-disease-status" role="status"></p>
+        <button type="button" class="btn btn-dark btn-sm" id="listen-crop" disabled>🔊 Listen to crop result</button>
+        <button type="button" class="btn btn-sm" id="retry-crop" hidden>Retry identification</button>
+        <div style="margin-top:12px">
+          <button type="button" class="btn btn-dark btn-sm" id="voice-symptom">🎙 Speak symptom</button>
+          <p id="symptom-voice-status" class="sub" role="status"></p>
         </div>
+          <div class="field"><label for="symptom">Main symptom</label><select id="symptom"><option value="">Choose a symptom</option><option value="spots">Spots / lesions</option><option value="yellow">Yellowing leaves</option><option value="wilting">Wilting / curling</option><option value="holes">Holes / insects</option><option value="stunted">Slow growth</option></select></div>
         <button class="btn btn-dark" style="width:100%;margin-top:4px" onclick="diagnose()">Generate guided check</button>
-        <div class="result" id="diag-result"><h4 id="diag-title">Possible causes</h4><p id="diag-text"></p><p id="diag-next"></p><button class="btn btn-dark btn-sm" style="margin-top:10px" onclick="speakDiagnosis()">🔊 Listen</button></div>
-        <div class="notice">This prototype does not run a trained crop-disease model. Results are symptom-based guidance only. Confirm with a local KVK/agriculture officer before applying pesticides.</div>
+        <button id="show-crop-sample" type="button" class="btn btn-sm" aria-controls="crop-sample-result" aria-expanded="false">Show sample crop observation</button><div id="crop-sample-result" class="result"><h4>Sample observation · tomato leaf</h4><p>Brown spots with yellowing around them. Compare affected and healthy leaves and check whether spots are spreading.</p></div><div class="result" id="diag-result"><h4 id="diag-title">Possible causes</h4><p id="diag-text"></p><p id="diag-next"></p><button class="btn btn-dark btn-sm" style="margin-top:10px" onclick="speakDiagnosis()">🔊 Listen to guidance</button><button id="save-crop-observation" type="button" class="btn btn-sm">Add observation to history</button></div>
+        <p class="sub" id="crop-voice-status" role="status"></p>
+        <audio id="crop-voice-audio" controls hidden></audio>
+        <div class="notice">Photo suggestions are preliminary. Confirm the problem with a local KVK or agriculture officer before treatment.</div>
       </div>
       <div class="panel">
         <h3>Crop disease & problem guide</h3><p class="sub" style="margin-bottom:16px">Select a crop problem to see common signs and safer next steps.</p>
@@ -653,6 +718,44 @@ footer{
         <div class="alert-list"><div class="alert"><div class="alert-icon">☀️</div><div><b>Use natural light</b><small>Avoid strong shadows and blurry images.</small></div></div><div class="alert"><div class="alert-icon green">🍃</div><div><b>Show both sides</b><small>Photograph top and underside of an affected leaf.</small></div></div><div class="alert"><div class="alert-icon blue">📍</div><div><b>Include context</b><small>Note the crop age, location, recent rain and spread.</small></div></div><div class="alert"><div class="alert-icon">🧴</div><div><b>Avoid guesswork with chemicals</b><small>Do not spray until cause is verified.</small></div></div></div>
       </div>
     </div>
+    <section id="field-photo-scan" style="margin-top:20px;scroll-margin-top:16px">
+      <h2>Aerial field photos</h2>
+    <div class="grid2">
+      <div class="panel">
+        <h3>Upload field photographs</h3><p class="sub" style="margin-bottom:16px">Choose clear overhead photos taken in even daylight.</p>
+        <div class="dropzone"><span class="dz-icon">🚁</span><strong>Select drone field images</strong><span>JPG, PNG or WEBP · multiple images supported</span><input id="drone-files" type="file" accept="image/*" multiple aria-label="Upload drone field images"></div>
+        <div class="field"><label for="drone-crop">Crop planted</label><select id="drone-crop"><option>Wheat</option><option>Rice / Paddy</option><option>Tomato</option><option>Maize</option><option>Mustard</option><option>Other</option></select></div>
+        <div class="row"><div class="field"><label for="drone-area">Field area (acres)</label><input id="drone-area" type="number" min="0.01" step="any" value="1" required></div><div class="field"><label for="drone-stage">Crop stage</label><select id="drone-stage"><option>Early growth</option><option>Vegetative</option><option>Flowering / fruiting</option><option>Maturity</option></select></div></div>
+        <button class="btn btn-dark" type="button" id="drone-start">Scan photos</button>
+        <button class="btn" type="button" id="drone-sample">Try sample scan</button>
+        <p class="sub" id="drone-status" role="status"></p>
+        <div style="margin-top:12px">
+          <button class="btn btn-sm" type="button" id="drone-connect">Connect drone export folder</button>
+          <button class="btn btn-sm" type="button" id="drone-disconnect" hidden>Disconnect folder</button>
+          <p class="sub">Use the folder where your drone controller or sync app saves photos. AgriAlly scans new exports while this tab is open.</p>
+          <p class="sub" id="drone-feed-status" role="status"></p>
+        </div>
+        <div class="notice">Scan up to 8 photos, up to 20 MB each. Photos are processed on this device.</div>
+      </div>
+      <div class="panel">
+        <h3>Reading the scan</h3>
+        <p>Each photo is split into nine areas. The percentage shows visible green pixels. Amber outlines flag areas with less green than most of the photo.</p>
+        <p class="sub">Shadows, bare soil, weeds and lighting can affect these estimates. Inspect flagged areas on foot.</p>
+        <p class="sub">At flagged spots, check soil moisture near the roots and take a close-up of affected leaves for Crop Doctor.</p>
+        <div class="notice">Photo colour cannot determine soil moisture or disease. Overlapping photos are shown individually.</div>
+        <button class="btn btn-sm" type="button" onclick="go('soil')">Open soil moisture check</button>
+      </div>
+    </div>
+    <div id="drone-result" class="result" style="margin-top:16px">
+      <h3>Drone scan results</h3>
+      <p id="drone-report"></p>
+      <p id="drone-totals"></p>
+      <button type="button" id="drone-listen" class="btn btn-dark btn-sm">Listen to scan summary</button>
+      <p id="drone-voice-status" class="sub" role="status"></p>
+      <audio id="drone-voice-audio" controls hidden></audio>
+      <div id="drone-images" class="drone-images"></div><button id="save-drone-observation" type="button" class="btn btn-sm">Add observation to history</button>
+    </div>
+    </section>
   </section>
 
   <!-- ══ ALERTS ══ -->
@@ -664,7 +767,7 @@ footer{
     <div class="grid2">
       <div class="panel">
         <div class="panel-head"><div><h3>Weather risk watch</h3><p class="sub">Enter local conditions to get a basic risk reminder.</p></div><span style="font-size:28px">🌦️</span></div>
-        <div class="row"><div class="field"><label for="temp">Temperature (°C)</label><input type="number" id="temp" value="29"></div><div class="field"><label for="humidity">Humidity (%)</label><input type="number" id="humidity" value="78" min="0" max="100"></div></div>
+        <div class="row"><div class="field"><label for="temp">Temperature (°C)</label><input type="number" id="temp" step="any" value="28"></div><div class="field"><label for="humidity">Humidity (%)</label><input type="number" id="humidity" step="any" value="82" min="0" max="100"></div></div>
         <div class="field"><label for="rain">Rain expected in 24 hours?</label><select id="rain"><option value="yes">Yes</option><option value="no">No</option></select></div>
         <button class="btn btn-dark" style="margin-top:4px" onclick="checkRisk()">Check risk reminders</button>
         <div class="result" id="risk-result"><h4>⚠️ Weather reminders</h4><p id="risk-text"></p></div>
@@ -717,8 +820,8 @@ footer{
     <div class="grid2">
       <div class="panel">
         <div class="panel-head"><div><h3>Regional crop health map</h3><p class="sub">Illustrative reports — not live farm data.</p></div></div>
-        <div class="mapbox"><div style="font-weight:800;font-size:13px;margin-bottom:8px">Uttar Pradesh · sample view</div><div class="mapdot" style="top:35%;left:38%;background:#d04545"></div><div class="mapdot" style="top:45%;left:42%;background:#d04545"></div><div class="mapdot" style="top:51%;left:36%;background:#d04545"></div><div class="mapdot" style="top:63%;left:63%;background:#d97706"></div><div class="mapdot" style="top:25%;left:71%;background:#22c55e"></div><div class="maplegend">🔴 Alert · 🟡 Monitor · 🟢 Clear</div></div>
-        <p class="map-caption">In the proposed system, an alert is raised when 3+ nearby farms report the same verified issue.</p>
+        <div class="mapbox"><div style="font-weight:800;font-size:13px;margin-bottom:8px">Uttar Pradesh · sample view</div><div class="maplegend">🔴 Alert · 🟡 Monitor · 🟢 Clear</div></div>
+        <p class="map-caption" id="community-alert" role="status"></p><div class="field"><label for="report-place">Locality</label><select id="report-place"><option>Meerut</option><option>Muradnagar</option></select></div><div class="field"><label for="report-field">Farm or field name</label><input id="report-field" maxlength="70"></div>
         <div class="field"><label for="report-crop">Crop affected</label><select id="report-crop"><option>Wheat</option><option>Rice / Paddy</option><option>Tomato</option><option>Maize</option><option>Other</option></select></div>
         <div class="field"><label for="report-issue">Issue observed</label><select id="report-issue"><option>Leaf spots</option><option>Yellowing</option><option>Wilting</option><option>Insect damage</option><option>Other / unsure</option></select></div>
         <button class="btn btn-dark btn-sm" onclick="reportIssue()">Add demo community report</button>
@@ -730,38 +833,11 @@ footer{
           <div class="alert"><div class="alert-icon red">🌾</div><div><b>Wheat · leaf spots</b><small>Sample report · western UP</small><p>Needs verification by an agriculture expert.</p></div></div>
           <div class="alert"><div class="alert-icon">🍅</div><div><b>Tomato · yellowing</b><small>Sample report · central UP</small><p>Several possible causes; avoid diagnosing from colour alone.</p></div></div>
         </div>
-        <div class="notice" style="margin-top:14px">Reports here stay in this page only. No data is sent to a server.</div>
+        <div class="notice" style="margin-top:14px">Reports are saved in this browser.</div>
       </div>
     </div>
   </section>
 
-  <!-- ══ DRONE ══ -->
-  <section class="page" id="page-drone">
-    <div class="page-hero ph-blue">
-      <div><h2>Drone Field Scan</h2><p>Upload aerial images to prepare a field assessment request</p></div>
-      <span class="ph-icon">🚁</span>
-    </div>
-    <div class="grid2">
-      <div class="panel">
-        <h3>Upload field photographs</h3><p class="sub" style="margin-bottom:16px">Choose multiple overlapping images of the whole field.</p>
-        <div class="dropzone"><span class="dz-icon">🚁</span><strong>Select drone field images</strong><span>JPG, PNG or WEBP · multiple images supported</span><input id="drone-files" type="file" accept="image/*" multiple aria-label="Upload drone field images"></div>
-        <div class="field"><label for="drone-crop">Crop planted</label><select id="drone-crop"><option>Wheat</option><option>Rice / Paddy</option><option>Tomato</option><option>Maize</option><option>Mustard</option><option>Other</option></select></div>
-        <div class="row"><div class="field"><label for="drone-area">Field area (acres)</label><input id="drone-area" type="number" min="0.01" step="0.1" value="1"></div><div class="field"><label for="drone-stage">Crop stage</label><select id="drone-stage"><option>Early growth</option><option>Vegetative</option><option>Flowering / fruiting</option><option>Maturity</option></select></div></div>
-        <button class="btn btn-dark" style="width:100%;margin-top:4px" onclick="analyseDrone()">Prepare field assessment ↗</button>
-        <div id="drone-result" class="result"><h4>Field assessment request</h4><p id="drone-report"></p></div>
-        <div class="notice">This prototype only prepares a local summary; it does not run image-recognition AI or send photos to a server.</div>
-      </div>
-      <div class="panel">
-        <h3>What a connected AI service could assess</h3>
-        <div class="alert-list" style="margin-top:16px">
-          <div class="alert"><div class="alert-icon green">🌱</div><div><b>Crop coverage and growth variation</b><small>Compare field zones when suitable imagery is available.</small></div></div>
-          <div class="alert"><div class="alert-icon blue">💧</div><div><b>Possible water-stress zones</b><small>Flag areas for ground checking; aerial images alone don't prove soil moisture.</small></div></div>
-          <div class="alert"><div class="alert-icon">🧪</div><div><b>Soil and nutrient follow-up</b><small>Use GPS-tagged samples and lab testing to confirm soil properties.</small></div></div>
-          <div class="alert"><div class="alert-icon purple">🗺️</div><div><b>Field-zone report</b><small>Future integration combines image maps, GPS boundaries and expert advice.</small></div></div>
-        </div>
-      </div>
-    </div>
-  </section>
 
   <!-- ══ MARKET ══ -->
   <section class="page" id="page-market">
@@ -773,26 +849,47 @@ footer{
       <div class="panel">
         <h3>Browse marketplace</h3><p class="sub" style="margin-bottom:16px">Demo listings only — not live market rates.</p>
         <div class="field"><label for="market-category">Product category</label><select id="market-category"><option value="all">All products</option><option value="seed">Seeds</option><option value="fertilizer">Fertilizers</option><option value="crop">Farm produce</option><option value="equipment">Equipment & tools</option></select></div>
-        <div id="market-listings" class="alert-list">
-          <div class="alert market-item" data-category="seed"><div class="alert-icon green">🌾</div><div><b>Wheat seeds · 1 kg</b><small>Example seller · nearby area</small><p>Example price: ₹55/kg · Confirm variety and seller credentials.</p></div></div>
-          <div class="alert market-item" data-category="fertilizer"><div class="alert-icon">🧪</div><div><b>Compost · 25 kg bag</b><small>Example seller · not verified</small><p>Example price: ₹180/bag · Check composition and packaging.</p></div></div>
-          <div class="alert market-item" data-category="crop"><div class="alert-icon">🌽</div><div><b>Maize grain · 1 quintal</b><small>Example farmer listing</small><p>Example asking price: ₹2,200/quintal · Not a live mandi quote.</p></div></div>
-          <div class="alert market-item" data-category="equipment"><div class="alert-icon blue">🔧</div><div><b>Sprinkler connector set</b><small>Example supplier listing</small><p>Example price: ₹350/set · Verify compatibility before purchase.</p></div></div>
-        </div>
+        <div id="market-listings" class="alert-list"></div>
         <div class="notice" style="margin-top:12px">A real marketplace shows verified sellers, current mandi prices, transport costs and buyer-seller protections.</div>
       </div>
       <div class="panel">
-        <h3>Create a local listing</h3><p class="sub" style="margin-bottom:16px">Add a sample buy/sell listing to this browser demo.</p>
+        <h3>Create a local listing</h3><p class="sub" style="margin-bottom:16px">Save buy and sell listings in this browser.</p>
         <div class="field"><label for="listing-action">I want to</label><select id="listing-action"><option>Sell</option><option>Buy</option></select></div>
-        <div class="field"><label for="listing-product">Product</label><input id="listing-product" placeholder="e.g. mustard seed, wheat grain"></div>
-        <div class="row"><div class="field"><label for="listing-price">Price (₹)</label><input id="listing-price" type="number" min="0" placeholder="Price"></div><div class="field"><label for="listing-unit">Unit</label><select id="listing-unit"><option>per kg</option><option>per quintal</option><option>per bag</option><option>per item</option></select></div></div>
+        <div class="field"><label for="listing-category">Product category</label><select id="listing-category"><option value="seed">Seeds</option><option value="fertilizer">Fertilizers</option><option value="crop" selected>Farm produce</option><option value="equipment">Equipment &amp; tools</option></select></div><div class="field"><label for="listing-product">Product</label><input id="listing-product" placeholder="e.g. mustard seed, wheat grain"></div>
+        <div class="row"><div class="field"><label for="listing-price">Price (₹)</label><input id="listing-price" type="number" min="0.01" step="0.01" placeholder="Price"></div><div class="field"><label for="listing-unit">Unit</label><select id="listing-unit"><option>per kg</option><option>per quintal</option><option>per bag</option><option>per item</option></select></div></div>
         <div class="field"><label for="listing-area">Village / area (optional)</label><input id="listing-area" placeholder="Enter locality"></div>
-        <button class="btn btn-dark" style="margin-top:4px" onclick="addListing()">Add demo listing</button>
-        <div id="listing-result" class="result"></div>
-        <div class="notice">Listings stay in this page only. No payment or real-time price feed is connected.</div>
+        <button class="btn btn-dark" style="margin-top:4px" onclick="addListing()">Save listing</button>
+        <div id="listing-result" class="result" role="status"></div>
+        <div class="notice">Saved listings are private to this browser.</div>
+        <h3 style="margin-top:16px">Your saved listings</h3>
+        <div id="saved-listings" class="alert-list"></div>
+        <h3 style="margin-top:16px">Marketplace activity</h3>
+        <div id="market-activity" class="alert-list"></div>
       </div>
     </div>
   </section>
+
+<dialog id="listing-dialog" aria-labelledby="listing-dialog-title">
+    <form id="trade-form">
+      <div class="trade-header">
+        <h3 id="listing-dialog-title"></h3>
+        <button type="button" class="btn" id="close-listing">Close</button>
+      </div>
+      <p id="listing-dialog-details" class="sub"></p>
+      <div class="row">
+        <div class="field"><label for="trade-quantity">Quantity</label><input id="trade-quantity" type="number" min="1" step="1" value="1" required></div>
+        <div class="field"><label for="trade-price">Price per unit (₹)</label><input id="trade-price" type="number" min="0.01" step="0.01" required></div>
+      </div>
+      <p id="trade-total" aria-live="polite"></p>
+      <div class="field"><label for="trade-note">Pickup, delivery or other terms (optional)</label><textarea id="trade-note" rows="3" maxlength="400"></textarea></div>
+      <div class="trade-actions">
+        <button class="btn btn-dark" id="trade-direct" type="submit"></button>
+        <button class="btn" id="trade-offer" type="submit">Make offer</button>
+      </div>
+      <p class="sub">Demo actions are recorded in this browser. Payments and messages are simulated.</p>
+      <p id="trade-error" role="alert"></p>
+    </form>
+  </dialog>
 
   <!-- ══ WATER SUPPLY ══ -->
   <section class="page" id="page-watersupply">
@@ -802,16 +899,58 @@ footer{
     </div>
     <div class="grid2">
       <div class="panel">
-        <h3>Search water availability</h3><p class="sub" style="margin-bottom:16px">Filter the example directory by source type and locality.</p>
-        <div class="field"><label for="water-source-type">Water source</label><select id="water-source-type"><option value="all">All source types</option><option value="canal">Canal / public supply</option><option value="well">Well / borewell</option><option value="pond">Pond / reservoir</option><option value="provider">Water supplier / community</option></select></div>
-        <div class="field"><label for="water-locality">Village / district</label><input id="water-locality" placeholder="Enter your village or district"></div>
-        <button class="btn btn-dark btn-sm" onclick="searchWaterSources()">Search source directory</button>
-        <div id="water-source-results" class="result"><h4>Example directory</h4><p>Demo only: canal schedule, community pond and registered water suppliers appear here after verified local data is connected.</p></div>
+        <div class="water-form">
+          <h3>Find nearby water sources</h3>
+          <p class="sub">Search OpenStreetMap for water sources within 5 km.</p>
+          <form id="nearby-water-form">
+            <div class="field"><label for="nearby-place">Village or town</label><input id="nearby-place" maxlength="100" placeholder="Enter your village or district" required></div>
+            <div class="irrigation-actions">
+              <button class="btn btn-dark btn-sm" id="nearby-search" type="submit">Find place</button>
+              <button class="btn btn-sm" id="nearby-location" type="button">Auto-detect location</button>
+            </div>
+          </form>
+          <p class="sub">Your search place or approximate location is sent to map providers.</p>
+          <div class="irrigation-actions"><button type="button" class="btn btn-sm" data-demo-place="Meerut">Demo Location · Meerut</button><button type="button" class="btn btn-sm" data-demo-place="Muradnagar">Demo Location · Muradnagar</button></div><p class="sub">Auto-detect can use your internet connection to estimate your city.</p><p id="nearby-origin" class="sub" role="status"></p><p class="sub" id="nearby-water-status" role="status"></p>
+          <div id="nearby-places" class="irrigation-actions"></div>
+          <div id="nearby-water-results" class="alert-list"></div>
+          <a id="nearby-google-maps" class="text-btn" href="https://www.google.com/maps/search/?api=1&amp;query=ponds+wells+and+reservoirs+near+me" target="_blank" rel="noopener noreferrer">Search in Google Maps</a>
+          <p class="notice">Confirm access, water quality and availability locally before planning irrigation.</p>
+          <small>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a></small>
+        </div>
+        <h3>Search water availability</h3>
+        <p class="sub">Search water sources saved on this device.</p>
+        <form id="water-directory-search">
+          <div class="field"><label for="water-locality">Source name or locality</label><input id="water-locality" placeholder="Enter your village or district"></div>
+          <div class="row">
+            <div class="field"><label for="water-source-type">Water source</label><select id="water-source-type"><option value="all">All source types</option><option value="canal">Canal / public supply</option><option value="well">Well / borewell</option><option value="pond">Pond / reservoir</option><option value="provider">Water supplier / community</option></select></div>
+            <div class="field"><label for="water-source-availability">Availability</label><select id="water-source-availability"><option value="all">Any availability</option><option value="unknown">Availability unconfirmed</option><option value="available">Available</option><option value="seasonal">Seasonal</option><option value="unavailable">Unavailable</option></select></div>
+          </div>
+          <button class="btn btn-dark btn-sm" type="submit">Search source directory</button>
+        </form>
+        <div id="water-source-results" class="alert-list" aria-live="polite" style="margin-top:12px"></div>
+        <form id="water-directory-form" class="water-form">
+          <h3>Add or update a source</h3>
+          <div class="row">
+            <div class="field"><label for="water-entry-name">Source name</label><input id="water-entry-name" maxlength="80" required></div>
+            <div class="field"><label for="water-entry-locality">Village / district</label><input id="water-entry-locality" maxlength="100" required></div>
+          </div>
+          <div class="row">
+            <div class="field"><label for="water-entry-type">Water source</label><select id="water-entry-type"><option value="canal">Canal / public supply</option><option value="well">Well / borewell</option><option value="pond">Pond / reservoir</option><option value="provider">Water supplier / community</option></select></div>
+            <div class="field"><label for="water-entry-availability">Availability</label><select id="water-entry-availability"><option value="unknown">Availability unconfirmed</option><option value="available">Available</option><option value="seasonal">Seasonal</option><option value="unavailable">Unavailable</option></select></div>
+          </div>
+          <div class="field"><label for="water-entry-phone">Contact phone (optional)</label><input id="water-entry-phone" type="tel" maxlength="30"></div>
+          <div class="field"><label for="water-entry-notes">Access, fees or schedule (optional)</label><textarea id="water-entry-notes" rows="3" maxlength="450"></textarea></div>
+          <div class="irrigation-actions">
+            <button type="submit" class="btn btn-dark" id="water-save">Save source</button>
+            <button type="button" class="btn" id="water-cancel" hidden>Cancel editing</button>
+          </div>
+          <p id="water-form-status" class="sub" role="status"></p>
+        </form>
         <div class="notice">No live water-supply database is connected. Confirm canal schedules and water quality with your local irrigation department.</div>
       </div>
       <div class="panel">
         <h3>Water planning checklist</h3>
-        <div class="checklist" style="margin-top:16px">
+        <div class="checklist" id="water-checklist" style="margin-top:16px">
           <label><input type="checkbox"> Confirm source is available on the planned irrigation day.</label>
           <label><input type="checkbox"> Check water quality and suitability for the crop.</label>
           <label><input type="checkbox"> Estimate field demand using the Soil & Water calculator.</label>
@@ -833,9 +972,9 @@ footer{
       <div class="panel">
         <h3>Build irrigation command</h3><p class="sub" style="margin-bottom:16px">Use real sensor readings where possible.</p>
         <div class="row"><div class="field"><label for="spr-moisture">Root-zone moisture (%)</label><input id="spr-moisture" type="number" min="0" max="100" value="30"></div><div class="field"><label for="spr-target">Target moisture (%)</label><input id="spr-target" type="number" min="1" max="100" value="45"></div></div>
-        <div class="row"><div class="field"><label for="spr-area">Field area (acres)</label><input id="spr-area" type="number" min="0.01" step="0.1" value="1"></div><div class="field"><label for="spr-crop">Crop</label><select id="spr-crop"><option>Wheat</option><option>Rice / Paddy</option><option>Tomato</option><option>Maize</option><option>Mustard</option><option>Other</option></select></div></div>
+        <div class="row"><div class="field"><label for="spr-area">Field area (acres)</label><input id="spr-area" type="number" min="0.01" step="any" value="1"></div><div class="field"><label for="spr-crop">Crop</label><select id="spr-crop"><option>Wheat</option><option>Rice / Paddy</option><option>Tomato</option><option>Maize</option><option>Mustard</option><option>Other</option></select></div></div>
         <div class="field"><label for="spr-rain">Rain expected soon?</label><select id="spr-rain"><option value="no">No / not known</option><option value="yes">Yes</option></select></div>
-        <button class="btn btn-dark" style="width:100%;margin-top:4px" onclick="createSprinklerCommand()">Generate suggested command</button>
+        <p id="sprinkler-saved" class="sub" role="status"></p><button class="btn btn-dark" style="width:100%;margin-top:4px" onclick="createSprinklerCommand()">Generate suggested command</button>
         <div id="sprinkler-result" class="result"><h4>Suggested command</h4><p id="sprinkler-command"></p><button class="btn btn-outline btn-sm" style="margin-top:8px" onclick="copySprinklerCommand()">Copy command</button></div>
         <button class="btn btn-primary" style="margin-top:12px" onclick="confirmSprinklerCommand()">Review / confirm demo command</button>
         <div class="notice">This demo does not connect to or control any physical device. Never run irrigation automatically from an unverified estimate.</div>
@@ -893,7 +1032,7 @@ footer{
         <div class="field"><label for="worker-location">Village / town / district</label><input id="worker-location" placeholder="Where are you available for work?"></div>
         <div class="row"><div class="field"><label for="worker-skill">Work type</label><select id="worker-skill"><option>Harvesting</option><option>Sowing / transplanting</option><option>Weeding</option><option>Irrigation</option><option>Spraying</option><option>Tractor / machinery operator</option><option>General farm work</option></select></div><div class="field"><label for="worker-wage">Expected wage (₹/day)</label><input id="worker-wage" type="number" min="0" placeholder="e.g. 500"></div></div>
         <div class="row"><div class="field"><label for="worker-phone">Contact phone (optional)</label><input id="worker-phone" type="tel" placeholder="Phone number"></div><div class="field"><label for="worker-availability">Availability</label><select id="worker-availability"><option>Available now</option><option>Available this week</option><option>Available from a chosen date</option></select></div></div>
-        <button class="btn btn-dark" style="margin-top:4px" onclick="addWorker()">Publish worker listing</button>
+        <div class="field" id="worker-date-field" hidden><label for="worker-date">Available from</label><input id="worker-date" type="date"></div><button class="btn btn-dark" style="margin-top:4px" onclick="addWorker()">Publish worker listing</button>
         <div id="worker-result" class="result"></div>
         <div class="notice">Demo listings are stored in this browser only. A public service must include consent controls and fair-wage guidance.</div>
       </div>
@@ -918,7 +1057,7 @@ footer{
       <div class="metric m-blue"><div class="metric-top"><span class="metric-label">Incidents logged</span><div class="metric-icon">📝</div></div><strong id="dh-total">0</strong><small>Saved reports</small></div>
       <div class="metric m-orange"><div class="metric-top"><span class="metric-label">Affected events</span><div class="metric-icon">🌿</div></div><strong id="dh-affected">0</strong><small>Times crop was affected</small></div>
       <div class="metric m-red"><div class="metric-top"><span class="metric-label">Destroyed events</span><div class="metric-icon">⚠️</div></div><strong id="dh-destroyed">0</strong><small>Severe / destroyed cases</small></div>
-      <div class="metric m-purple"><div class="metric-top"><span class="metric-label">Estimated loss</span><div class="metric-icon">📉</div></div><strong id="dh-loss">0 g</strong><small>Crop quantity lost</small></div>
+      <div class="metric m-purple"><div class="metric-top"><span class="metric-label">Estimated loss</span><div class="metric-icon">📉</div></div><strong id="dh-loss-total">0 g</strong><small>Crop quantity lost</small></div>
     </div>
     <div class="panel" style="margin-bottom:16px" id="dh-reminder-panel">
       <div class="panel-head"><div><h3>🔔 History-based risk reminders</h3><p class="sub">Uses only dates already saved in Disease History. No outside forecast or generic predictions.</p></div><span class="tag warn">Personal history</span></div>
@@ -999,58 +1138,254 @@ footer{
 <div class="toast" id="toast" role="status"></div>
 
 <script>
-const $=id=>document.getElementById(id);let lastSoilAdvice='',lastDiag='';
+const $=id=>document.getElementById(id);
+function loadLocalList(key){try{const rows=JSON.parse(localStorage.getItem(key)??'[]');return Array.isArray(rows)?rows:[];}catch{return [];}}let lastSoilAdvice='',lastDiag='';
 function toast(s){const t=$('toast');t.textContent=s;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)}
-const PAGE_TITLES={dashboard:'Dashboard',soil:'Soil & Water',diagnosis:'Crop Doctor',alerts:'Smart Alerts',schemes:'Govt. Schemes',community:'Community Map',drone:'Drone Field Scan',market:'Farm Market',watersupply:'Water Sources',sprinkler:'AI Sprinkler',materials:'Find Materials',labor:'Farm Labour',records:'Farm Records',diseasehistory:'Disease History'};
+const PAGE_TITLES={dashboard:'Dashboard',soil:'Soil & Water',diagnosis:'Crop Doctor',alerts:'Smart Alerts',schemes:'Govt. Schemes',community:'Community Map',market:'Farm Market',watersupply:'Water Sources',sprinkler:'AI Sprinkler',materials:'Find Materials',labor:'Farm Labour',records:'Farm Records',diseasehistory:'Disease History'};
 function go(name){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$('page-'+name).classList.add('active');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===name));$('crumb').textContent=PAGE_TITLES[name];$('page-title-main').textContent=PAGE_TITLES[name];window.scrollTo({top:0,behavior:'smooth'})}
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
 function preview(inputId,imgId){$(inputId).addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;if(!f.type.startsWith('image/')){toast('Please choose an image file.');return}const img=$(imgId);img.src=URL.createObjectURL(f);img.style.display='block';img.parentElement.querySelectorAll('div.dz-icon,strong,span:not(.tag)').forEach(el=>el.style.display='none')})}
-preview('soil-file','soil-preview');preview('crop-file','crop-preview');
-function areaSqM(){const a=Math.max(0,Number($('area').value)||0),u=$('area-unit').value;return a*(u==='acre'?4046.856:u==='hectare'?10000:2500)}
-function calcWater(){const m2=areaSqM(),mm=Math.max(0,Number($('target-mm').value)||0),eff=Number($('efficiency').value)||.75;const litres=m2*mm/Math.max(.1,eff);$('calc-litres').textContent=Math.round(litres).toLocaleString('en-IN')+' L';$('calc-detail').textContent=`For ${$('area').value||0} ${$('area-unit').value}(s), ${mm} mm depth and ${Math.round(eff*100)}% application efficiency.`;$('dash-area').textContent=($('area').value||0)+' '+($('area-unit').value==='hectare'?'ha':$('area-unit').value);$('dash-water').textContent=Math.round(litres).toLocaleString('en-IN')+' L'}
-['area','area-unit','target-mm','efficiency'].forEach(id=>$(id).addEventListener('change',calcWater));calcWater();
-function analyseSoil(){const f=$('soil-file').files[0],sensor=$('sensor').value.trim();if(!f&&!sensor){toast('Upload a soil photo or enter a real sensor reading first.');return}let m,method;if(sensor!==''&&Number(sensor)>=0&&Number(sensor)<=100){m=Number(sensor);method='Based on the sensor value you entered.'}else{const img=$('soil-preview');let sample=48;if(img.src){try{const c=document.createElement('canvas'),ctx=c.getContext('2d',{willReadFrequently:true});c.width=32;c.height=32;ctx.drawImage(img,0,0,32,32);const d=ctx.getImageData(0,0,32,32).data;let r=0,g=0,b=0,n=0;for(let i=0;i<d.length;i+=16){r+=d[i];g+=d[i+1];b+=d[i+2];n++}r/=n;g/=n;b/=n;sample=Math.max(15,Math.min(75,70-(r+g+b)/10+(b-r)/8))}catch(e){sample=48}}m=Math.round(sample);method='Rough colour-based demo guess only. Confirm with a calibrated sensor.'}
-const type=$('soil-type').value,threshold=type==='sandy'?35:type==='clay'?45:40;let status=m<threshold?'Likely dry — check root-zone soil before irrigating.':m>70?'Looks wet — avoid extra watering until checked.':'Moderate reading — check crop stage and root-zone condition.';let depth=m<threshold?12:m>70?0:5;const eff=Number($('efficiency').value)||.75;const litres=areaSqM()*depth/Math.max(.1,eff);$('moisture-value').textContent=m+'%';$('moisture-bar').style.width=m+'%';$('moisture-status').textContent=status;$('moisture-method').textContent=method;$('water-litres').textContent=Math.round(litres).toLocaleString('en-IN')+' L';$('water-mm').textContent=depth+' mm';$('water-advice').textContent=depth===0?'Do not add water based on this result; re-check the root zone and local conditions.':`Illustrative scenario: ${depth} mm before efficiency adjustment. Confirm crop-specific needs and recent rainfall before watering.`;$('soil-result').classList.add('show');lastSoilAdvice=`Your soil result is ${m} percent. ${status} Estimated illustrative water scenario ${Math.round(litres)} litres. Please verify with a soil sensor and local crop advice.`;$('dash-moisture').textContent=m+'%';$('dash-moisture-note').textContent=sensor!==''?'Entered sensor reading':'Illustrative photo estimate';$('dash-status').textContent=m<threshold?'Check moisture':m>70?'Wet reading':'Monitor';$('dash-water').textContent=Math.round(litres).toLocaleString('en-IN')+' L';toast('Soil report ready — check its limitations.')}
-function speak(text){if(!('speechSynthesis'in window)){toast('Voice playback not supported by this browser.');return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);const lang=$('language').value;u.lang=lang==='hi'?'hi-IN':lang==='ta'?'ta-IN':lang==='te'?'te-IN':lang==='bho'?'hi-IN':'en-IN';speechSynthesis.speak(u)}
+preview('soil-file','soil-preview');
+function analyseSoil(){const f=$('soil-file').files[0],sensor=$('sensor').value.trim();if(sensor!==''&&(!$('sensor').validity.valid||!Number.isFinite(Number(sensor)))){toast('Enter a valid soil moisture reading from 0 to 100%.');return}if(sensor===''&&f&&!$('soil-preview').naturalWidth){toast('Choose a readable soil photo.');return}if(!f&&!sensor){toast('Upload a soil photo or enter a real sensor reading first.');return}let m,method;if(sensor!==''&&Number(sensor)>=0&&Number(sensor)<=100){m=Number(sensor);method='Based on the sensor value you entered.'}else{const img=$('soil-preview');let sample=48;if(img.src){try{const c=document.createElement('canvas'),ctx=c.getContext('2d',{willReadFrequently:true});c.width=32;c.height=32;ctx.drawImage(img,0,0,32,32);const d=ctx.getImageData(0,0,32,32).data;let r=0,g=0,b=0,n=0;for(let i=0;i<d.length;i+=16){r+=d[i];g+=d[i+1];b+=d[i+2];n++}r/=n;g/=n;b/=n;sample=Math.max(15,Math.min(75,70-(r+g+b)/10+(b-r)/8))}catch(e){toast('Choose a readable soil photo.');return}}m=Math.round(sample);method='Rough colour-based demo guess only. Confirm with a calibrated sensor.'}
+const type=$('soil-type').value,threshold=type==='sandy'?35:type==='clay'?45:40;let status=m<threshold?'Likely dry — check root-zone soil before irrigating.':m>70?'Looks wet — avoid extra watering until checked.':'Moderate reading — check crop stage and root-zone condition.';let depth=m<threshold?12:m>70?0:5;const eff=Number($('efficiency').value)||.75;const litres=areaSqM()*depth/Math.max(.1,eff);$('moisture-value').textContent=m+'%';$('moisture-bar').style.width=m+'%';$('moisture-status').textContent=status;$('moisture-method').textContent=method;$('water-litres').textContent=Math.round(litres).toLocaleString('en-IN')+' L';$('water-mm').textContent=depth+' mm';$('water-advice').textContent=depth===0?'Do not add water based on this result; re-check the root zone and local conditions.':`Illustrative scenario: ${depth} mm before efficiency adjustment. Confirm crop-specific needs and recent rainfall before watering.`;$('soil-result').classList.add('show');lastSoilAdvice=`Your soil result is ${m} percent. ${status} Estimated illustrative water scenario ${Math.round(litres)} litres. Please verify with a soil sensor and local crop advice.`;$('dash-moisture').textContent=m+'%';$('dash-moisture-note').textContent=sensor!==''?'Entered sensor reading':'Illustrative photo estimate';$('dash-status').textContent=m<threshold?'Check moisture':m>70?'Wet reading':'Monitor';saveSoilReading();toast('Soil report ready — check its limitations.')}
+function speak(text, voiceLanguage){if(!('speechSynthesis'in window)){toast('Voice playback not supported by this browser.');return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);const lang=$('language').value;u.lang=voiceLanguage || (lang==='hi'?'hi-IN':lang==='ta'?'ta-IN':lang==='te'?'te-IN':lang==='bho'?'hi-IN':'en-IN');speechSynthesis.speak(u)}
 function speakSoil(){speak(lastSoilAdvice||'Please upload a soil photo or enter a sensor reading first.')}
 function speakAdvice(){const lang=$('language').value;const msg=lang==='hi'?'नमस्ते किसान भाई और बहनों। पानी देने से पहले जड़ के पास की मिट्टी की नमी जाँचें। बारिश का पूर्वानुमान देखें और फसल के अनुसार सिंचाई करें।':lang==='bho'?'पानी देवे से पहिले जड़ के लगे माटी के नमी जांचीं। बरखा के अनुमान देखीं।':'Before watering, check moisture near the roots, consider expected rainfall, and irrigate according to your crop and local agricultural advice.';speak(msg)}
-function diagnose(){if(!$('crop-file').files[0]){toast('Please upload a crop photo to continue.');return}const s=$('symptom').value,c=$('diag-crop').value;const data={spots:['Leaf spots can be caused by fungal or bacterial disease, but also by spray injury or other stress.','Photograph several affected leaves, note whether spots are spreading, and ask a local KVK/agriculture officer to confirm before treatment.'],yellow:['Yellowing may be linked to nutrient imbalance, waterlogging, drought, pests or disease.','Check soil moisture and drainage, inspect new and old leaves, and consider a soil test before applying fertilizer.'],wilting:['Wilting can result from heat, root damage, water stress or disease.','Check root-zone moisture and drainage first; if soil is wet and plants still wilt, seek expert diagnosis promptly.'],holes:['Holes or leaf damage may be caused by chewing insects, caterpillars or other pests.','Inspect both sides of leaves and look for insects or eggs. Use only locally approved controls after identification.'],stunted:['Slow growth can have many causes including poor soil fertility, root stress, pests or unsuitable conditions.','Review planting date, irrigation, drainage and nutrient history; a soil test or field visit can narrow the cause.']};const d=data[s];$('diag-title').textContent='Possible causes · '+c;$('diag-text').textContent=d[0];$('diag-next').textContent='Suggested next step: '+d[1];$('diag-result').classList.add('show');lastDiag=d[0]+' '+d[1];toast('Guided symptom check ready — not an AI diagnosis.')}
-function speakDiagnosis(){speak(lastDiag||'Upload a crop photo and run a guided check first.')}
-function checkRisk(){const t=Number($('temp').value),h=Number($('humidity').value),rain=$('rain').value;let msgs=[];if(h>=80&&t>=20&&t<=32)msgs.push('Warm, humid conditions can favour some crop diseases. Inspect leaves and follow local advisories.');if(rain==='yes')msgs.push('Rain expected: reconsider irrigation and avoid spraying unless product label allows it.');if(t>=35)msgs.push('High temperature: monitor crop water stress and irrigate at suitable times if needed.');if(!msgs.length)msgs.push('No simple risk flag from these inputs. Continue regular crop scouting and check a trusted local forecast.');$('risk-text').textContent=msgs.join(' ');$('risk-result').classList.add('show')}
-function findSchemes(){const need=$('need').value;const all={income:['PM-KISAN','Check landholding eligibility and current beneficiary status on the official portal.'],insurance:['PM Fasal Bima Yojana','Check notified crops, enrolment windows and state-specific notices.'],water:['PMKSY / state irrigation support','Ask the district agriculture or irrigation office about current component and subsidy rules.'],soil:['Soil Health Card programme','Ask your local agriculture office or soil testing lab about sampling and card access.'],credit:['Kisan Credit Card (KCC)','Ask a participating bank or official agriculture office about current eligibility and documents.']};const d=all[need];$('scheme-results').innerHTML='<h4>Suggested starting point</h4><p><b>'+d[0]+'</b></p><p>'+d[1]+'</p><p>Profile: '+$('farmer-type').selectedOptions[0].text+' · State: '+$('state').value+'</p><p>Confirm all current requirements on official government sources.</p>';$('scheme-results').classList.add('show')}
-let reports=2;function reportIssue(){reports++;const crop=$('report-crop').value,issue=$('report-issue').value;const item=document.createElement('div');item.className='alert';item.innerHTML='<div class="alert-icon red">📍</div><div><b></b><small>Local demo report · just added</small><p>Unverified report. In a real system, this would need consent and review.</p></div>';item.querySelector('b').textContent=crop+' · '+issue;$('reports').prepend(item);$('report-result').innerHTML='<h4>Report added to this demo</h4><p>Your sample report is visible in this browser page only.</p>';$('report-result').classList.add('show');toast('Demo report added locally.')}
+function diagnose(automatic = false){if(!$('crop-file').files[0]){toast('Please upload a crop photo to continue.');return}const s=$('symptom').value;if(!s){toast('Choose a symptom or use the microphone first.');return}const c=cropReading;guidanceContext={crop:c,symptom:s};const data={spots:['Leaf spots can be caused by fungal or bacterial disease, but also by spray injury or other stress.','Photograph several affected leaves, note whether spots are spreading, and ask a local KVK/agriculture officer to confirm before treatment.'],yellow:['Yellowing may be linked to nutrient imbalance, waterlogging, drought, pests or disease.','Check soil moisture and drainage, inspect new and old leaves, and consider a soil test before applying fertilizer.'],wilting:['Wilting can result from heat, root damage, water stress or disease.','Check root-zone moisture and drainage first; if soil is wet and plants still wilt, seek expert diagnosis promptly.'],holes:['Holes or leaf damage may be caused by chewing insects, caterpillars or other pests.','Inspect both sides of leaves and look for insects or eggs. Use only locally approved controls after identification.'],stunted:['Slow growth can have many causes including poor soil fertility, root stress, pests or unsuitable conditions.','Review planting date, irrigation, drainage and nutrient history; a soil test or field visit can narrow the cause.']};const d=data[s];$('diag-title').textContent=c ? 'Possible causes · likely '+c : 'Possible causes';$('diag-text').textContent=d[0];$('diag-next').textContent='Suggested next step: '+d[1];$('diag-result').classList.add('show');lastDiag=(c ? 'Likely crop: '+c+'. ' : '')+d[0]+' '+d[1];if(!automatic)toast('Guided symptom check ready — not an AI diagnosis.')}
+function speakDiagnosis(){playCropVoice('guidance')}
+function checkRisk(){if(!['temp','humidity'].every(id=>$(id).value!==''&&$(id).validity.valid)){toast('Enter valid temperature and humidity readings.');return}const t=Number($('temp').value),h=Number($('humidity').value),rain=$('rain').value;let msgs=[];if(h>=80&&t>=20&&t<=32)msgs.push('Warm, humid conditions can favour some crop diseases. Inspect leaves and follow local advisories.');if(rain==='yes')msgs.push('Rain expected: reconsider irrigation and avoid spraying unless product label allows it.');if(t>=35)msgs.push('High temperature: monitor crop water stress and irrigate at suitable times if needed.');if(!msgs.length)msgs.push('No simple risk flag from these inputs. Continue regular crop scouting and check a trusted local forecast.');$('risk-text').textContent=msgs.join(' ');$('risk-result').classList.add('show');toast('Weather risk check updated.')}
+function findSchemes(){const need=$('need').value;const all={income:['PM-KISAN','Check landholding eligibility and current beneficiary status on the official portal.'],insurance:['PM Fasal Bima Yojana','Check notified crops, enrolment windows and state-specific notices.'],water:['PMKSY / state irrigation support','Ask the district agriculture or irrigation office about current component and subsidy rules.'],soil:['Soil Health Card programme','Ask your local agriculture office or soil testing lab about sampling and card access.'],credit:['Kisan Credit Card (KCC)','Ask a participating bank or official agriculture office about current eligibility and documents.']};const d=all[need];$('scheme-results').innerHTML='<h4>Suggested starting point</h4><p><b>'+d[0]+'</b></p><p>'+d[1]+'</p><p>Profile: '+originalOptionText($('farmer-type').selectedOptions[0])+' · State: '+$('state').value+'</p><p>Confirm all current requirements on official government sources.</p>';$('scheme-results').classList.add('show');appendSchemeMatches();toast('Scheme shortlist updated.')}
 const cropGuideData={rust:{title:'Rust / leaf spots',signs:'Orange, brown or dark spots/pustules on leaves; damaged leaves may dry early.',care:'Remove badly affected debris where appropriate, avoid working in wet foliage, use resistant varieties and ask a local expert to identify the disease before treatment.'},blast:{title:'Blast / blight',signs:'Leaf lesions, expanding brown patches, neck or stem damage, or rapidly spreading tissue death depending on crop and pathogen.',care:'Confirm the crop-specific disease first. Improve drainage and spacing, avoid excessive nitrogen, use clean seed and follow local extension advice.'},mildew:{title:'Powdery mildew',signs:'White powder-like patches on leaves or stems; leaves can curl or yellow.',care:'Improve airflow where feasible, avoid excessive nitrogen and monitor spread. Ask an officer whether a crop-appropriate registered treatment is needed.'},rot:{title:'Root rot / waterlogging',signs:'Poor growth, yellowing, wilting despite wet soil, dark or soft roots, or plant collapse.',care:'Check drainage and root-zone moisture. Avoid overwatering, clean tools, and use well-drained areas. Root diseases have different causes so obtain diagnosis before treatment.'},aphids:{title:'Aphids / sucking pests',signs:'Small clustered insects on new growth or leaf undersides, curled leaves, sticky honeydew.',care:'Inspect several plants and check whether beneficial insects are present. Use physical removal or locally recommended IPM methods. Use insecticides only when correctly identified and necessary.'},caterpillars:{title:'Caterpillars / leaf chewing',signs:'Irregular holes, chewed edges, frass or caterpillars on leaves and stems.',care:'Inspect plants at different times of day and identify the pest. Ask local extension services about crop-specific integrated pest management.'},yellow:{title:'Yellowing / nutrient imbalance',signs:'Yellow leaves may be caused by nitrogen or other nutrient issues, water stress, waterlogging, root injury, pests or disease.',care:'Check whether old or new leaves are affected, inspect drainage and moisture, and use a soil test before adding fertilizer.'},drought:{title:'Drought / heat stress',signs:'Leaf rolling, drooping, dry edges, flower drop or uneven growth during hot or dry conditions.',care:'Check root-zone moisture and water availability. Irrigate according to crop stage and local recommendations. Mulch where suitable.'},virus:{title:'Possible viral disease',signs:'Mosaic patterns, mottled colour, unusual leaf shape, stunting or distorted new growth.',care:'There is often no direct cure. Confirm diagnosis with an expert, control identified insect vectors using integrated methods, clean tools and follow local advice.'}};
-function showCropGuide(){const crop=$('guide-crop').selectedOptions[0].text,key=$('guide-problem').value,d=cropGuideData[key];$('guide-title').textContent=crop+' · '+d.title;$('guide-signs').textContent='Common signs: '+d.signs;$('guide-care').textContent='Possible care steps: '+d.care;$('guide-result').classList.add('show')}
-let workerEntries=[];
-function addWorker(){const name=$('worker-name').value.trim(),loc=$('worker-location').value.trim(),skill=$('worker-skill').value,wage=Number($('worker-wage').value),phone=$('worker-phone').value.trim(),avail=$('worker-availability').value;if(!name||!loc||$('worker-wage').value===''||wage<0){toast('Enter a name, location and valid wage.');return}const digits=phone.replace(/[^0-9+]/g,'');workerEntries.unshift({name,loc,skill,wage,phone:digits,avail});renderWorkers();$('worker-result').textContent='Worker listing published in this browser demo only.';$('worker-result').classList.add('show');toast('Worker listing added locally.')}
-function renderWorkers(){const box=$('worker-list');box.innerHTML='';const loc=($('labor-search-location').value||'').trim().toLowerCase(),skill=$('labor-search-skill').value;const filtered=workerEntries.filter(w=>(!loc||w.loc.toLowerCase().includes(loc))&&(skill==='all'||w.skill===skill));if(!filtered.length){const p=document.createElement('p');p.className='sub';p.textContent='No matching worker listings. Try another location or work type.';box.append(p);return}filtered.forEach(w=>{const el=document.createElement('div');el.className='alert';const ic=document.createElement('div');ic.className='alert-icon';ic.textContent='🧑‍🌾';const body=document.createElement('div');const b=document.createElement('b');b.textContent=w.name+' · '+w.skill;const sm=document.createElement('small');sm.textContent=w.loc+' · '+w.avail;const p=document.createElement('p');p.textContent='Expected wage: ₹'+w.wage.toLocaleString('en-IN')+'/day';body.append(b,sm,p);if(w.phone){const a=document.createElement('a');a.href='tel:'+w.phone;a.textContent='Contact worker';a.style.cssText='display:inline-block;margin-top:6px;font-weight:700;font-size:12px';body.append(a)}el.append(ic,body);box.append(el)})}
+function showCropGuide(){const crop=originalOptionText($('guide-crop').selectedOptions[0]),key=$('guide-problem').value,d=cropGuideData[key];$('guide-title').textContent=crop+' · '+d.title;$('guide-signs').textContent='Common signs: '+d.signs;$('guide-care').textContent='Possible care steps: '+d.care;$('guide-result').classList.add('show')}
+let workerEntries=loadLocalList('agriallyWorkersV1');
+function addWorker(){const name=$('worker-name').value.trim(),loc=$('worker-location').value.trim(),skill=$('worker-skill').value,wage=Number($('worker-wage').value),phone=$('worker-phone').value.trim(),avail=$('worker-availability').value;if(!name||!loc||$('worker-wage').value===''||wage<0){toast('Enter a name, location and valid wage.');return}const digits=phone.replace(/[^0-9+]/g,'');const date=$('worker-date').value;if(avail==='Available from a chosen date'&&!date){toast('Choose an availability date.');return}const entry={id:crypto.randomUUID(),name,loc,skill,wage,phone:digits,avail,date};if(!saveFarmState('agriallyWorkersV1',[entry,...workerEntries]))return;workerEntries.unshift(entry);renderWorkers();$('worker-result').textContent='Worker listing published in this browser demo only.';$('worker-result').classList.add('show');toast('Worker listing added locally.')}
+function renderWorkers(){const box=$('worker-list');box.innerHTML='';const loc=($('labor-search-location').value||'').trim().toLowerCase(),skill=$('labor-search-skill').value;const filtered=workerEntries.filter(w=>(!loc||w.loc.toLowerCase().includes(loc))&&(skill==='all'||w.skill===skill));if(!filtered.length){const p=document.createElement('p');p.className='sub';p.textContent='No matching worker listings. Try another location or work type.';box.append(p);return}filtered.forEach(w=>{const el=document.createElement('div');el.className='alert';const ic=document.createElement('div');ic.className='alert-icon';ic.textContent='🧑‍🌾';const body=document.createElement('div');const b=document.createElement('b');b.textContent=w.name+' · '+w.skill;const sm=document.createElement('small');sm.textContent=[w.loc,w.avail,w.date].filter(Boolean).join(' · ');const p=document.createElement('p');p.textContent='Expected wage: ₹'+w.wage.toLocaleString('en-IN')+'/day';body.append(b,sm,p);if(w.phone){const a=document.createElement('a');a.href='tel:'+w.phone;a.textContent='Contact worker';a.style.cssText='display:inline-block;margin-top:6px;font-weight:700;font-size:12px';body.append(a)}el.append(ic,body);box.append(el)})}
 function filterWorkers(){renderWorkers()}
-function analyseDrone(){const files=$('drone-files').files;if(!files||!files.length){toast('Upload at least one drone field image first.');return}const crop=$('drone-crop').value,area=$('drone-area').value,stage=$('drone-stage').value;$('drone-report').textContent=`Field assessment prepared for ${area} acre(s) of ${crop} at ${stage} stage. ${files.length} image(s) received. A connected AI service would analyse crop coverage, flag stress zones and suggest areas for ground inspection and soil testing. Submit this to your agriculture officer for review.`;$('drone-result').classList.add('show');toast('Assessment request prepared locally.')}
-function searchWaterSources(){$('water-source-results').classList.add('show');toast('Searching example directory...')}
-function createSprinklerCommand(){const m=Number($('spr-moisture').value),target=Number($('spr-target').value),area=Number($('spr-area').value),rain=$('spr-rain').value,crop=$('spr-crop').value;if(rain==='yes'){$('sprinkler-command').textContent='Rain expected: no irrigation recommended. Re-check moisture after rainfall.';$('sprinkler-result').classList.add('show');return}const deficit=Math.max(0,target-m);const mm=Math.round(deficit*0.3);const litres=Math.round(4046.856*area*mm/0.75);$('sprinkler-command').textContent=`Crop: ${crop} · Area: ${area} acre(s) · Current moisture: ${m}% → Target: ${target}% · Suggested depth: ${mm} mm · Estimated water: ${litres.toLocaleString('en-IN')} L at 75% efficiency. Confirm with sensor reading and local conditions before activating.`;$('sprinkler-result').classList.add('show');toast('Command generated. Review carefully before use.')}
+function createSprinklerCommand(){const m=Number($('spr-moisture').value),target=Number($('spr-target').value),area=Number($('spr-area').value),rain=$('spr-rain').value,crop=$('spr-crop').value;if(!['spr-moisture','spr-target','spr-area'].every(id=>$(id).value!==''&&$(id).validity.valid)){toast('Enter valid sprinkler readings and field area.');return}if(rain==='yes'){$('sprinkler-command').textContent='Rain expected: no irrigation recommended. Re-check moisture after rainfall.';$('sprinkler-result').classList.add('show');return}const deficit=Math.max(0,target-m);const mm=Math.round(deficit*0.3);const litres=Math.round(4046.856*area*mm/0.75);$('sprinkler-command').textContent=`Crop: ${crop} · Area: ${area} acre(s) · Current moisture: ${m}% → Target: ${target}% · Suggested depth: ${mm} mm · Estimated water: ${litres.toLocaleString('en-IN')} L at 75% efficiency. Confirm with sensor reading and local conditions before activating.`;$('sprinkler-result').classList.add('show');toast('Command generated. Review carefully before use.')}
 function copySprinklerCommand(){navigator.clipboard?.writeText($('sprinkler-command').textContent).then(()=>toast('Command copied.')).catch(()=>toast('Could not copy in this browser.'))}
-function confirmSprinklerCommand(){toast('Demo only — no physical device connected. Always confirm before activating equipment.')}
-function findMaterials(){const type=$('material-type').value,name=$('material-name').value.trim(),loc=$('material-location').value.trim();$('material-results').innerHTML=`<h4>Suggested checklist</h4><p>Search for <b>${name||type}</b> in <b>${loc||'your area'}</b> at your local agri shop, KVK, or online verified supplier. Check quality marks, expiry and official registration before buying any crop-protection product.</p>`;$('material-results').classList.add('show')}
-function addListing(){const action=$('listing-action').value,product=$('listing-product').value.trim(),price=$('listing-price').value,unit=$('listing-unit').value,area=$('listing-area').value.trim();if(!product||!price){toast('Enter a product name and price.');return}$('listing-result').innerHTML=`<h4>Listing added</h4><p>${action}: <b>${product}</b> at ₹${Number(price).toLocaleString('en-IN')} ${unit}${area?' · '+area:''}. Visible in this browser demo only.</p>`;$('listing-result').classList.add('show');toast('Demo listing added locally.')}
+
+const LISTINGS_KEY = 'agriallyMarketListingsV1';
+
+function readListings() {
+  const listings = JSON.parse(localStorage.getItem(LISTINGS_KEY) ?? '[]');
+  if (!Array.isArray(listings)) throw new TypeError('Invalid saved listings');
+  return listings;
+}
+
+function addListing() {
+  const product = $('listing-product').value.trim();
+  const priceInput = $('listing-price');
+  const price = priceInput.valueAsNumber;
+  const result = $('listing-result');
+
+  result.classList.remove('show');
+  if (!product || !Number.isFinite(price) || !priceInput.validity.valid) {
+    toast('Enter a product name and a price of at least ₹0.01, with up to two decimal places.');
+    return;
+  }
+
+  const listing = {
+    product,
+    category: $('listing-category').value,
+    price,
+    action: $('listing-action').value,
+    unit: $('listing-unit').value,
+    area: $('listing-area').value.trim()
+  };
+
+  try {
+    const listings = readListings();
+    listings.unshift(listing);
+    localStorage.setItem(LISTINGS_KEY, JSON.stringify(listings));
+  } catch {
+    toast('Could not save the listing. Check whether browser storage is available.');
+    return;
+  }
+
+  renderListings();
+  $('listing-product').value = '';
+  priceInput.value = '';
+  $('listing-area').value = '';
+  result.textContent = 'Listing saved in this browser.';
+  result.classList.add('show');
+}
+
+const TRADE_KEY = 'agriallyMarketActivityV1';
+const sampleListings = [
+  {id:'wheat', category:'seed', product:'Wheat seeds', action:'Sell', price:55, unit:'per kg'},
+  {id:'compost', category:'fertilizer', product:'Compost (25 kg bag)', action:'Sell', price:180, unit:'per bag'},
+  {id:'maize', category:'crop', product:'Maize grain', action:'Sell', price:2200, unit:'per quintal'},
+  {id:'sprinkler', category:'equipment', product:'Sprinkler connector set', action:'Sell', price:350, unit:'per set'},
+  {id:'mustard', category:'crop', product:'Mustard grain', action:'Buy', price:5200, unit:'per quintal'}
+];
+let activeListing;
+
+function makeListingCard(listing, sample = false) {
+  const card = document.createElement('button');
+  card.type = 'button';
+  card.className = 'alert market-card';
+  const title = document.createElement('b');
+  title.textContent = (listing.action === 'Sell' ? 'For sale' : 'Wanted') + ' · ' + listing.product;
+  const details = document.createElement('small');
+  details.textContent = [money(listing.price) + ' ' + listing.unit, sample ? 'Sample listing' : listing.area]
+    .filter(Boolean).join(' · ');
+  const content = document.createElement('span');
+  content.append(title, details);
+  card.append(content);
+  card.addEventListener('click', () => openListing(listing));
+  return card;
+}
+
+function renderListings() {
+  const category = $('market-category').value;
+  $('market-listings').replaceChildren(...sampleListings
+    .filter(listing => category === 'all' || listing.category === category)
+    .map(listing => makeListingCard(listing, true)));
+
+  const box = $('saved-listings');
+  box.replaceChildren();
+  try {
+    const listings = readListings();
+    box.append(...listings.filter(listing => category === 'all' || listing.category === category).map(listing => makeListingCard(listing)));
+    if (!box.children.length) box.textContent = listings.length ? 'No saved listings in this category.' : 'No saved listings yet.';
+  } catch {
+    box.textContent = 'Could not load saved listings from browser storage.';
+  }
+}
+
+function openListing(listing) {
+  activeListing = listing;
+  $('trade-form').reset();
+  $('listing-dialog-title').textContent = listing.product;
+  $('listing-dialog-details').textContent = [
+    'Listed at ' + money(listing.price) + ' ' + listing.unit, listing.area
+  ].filter(Boolean).join(' · ');
+  $('trade-price').value = listing.price;
+  $('trade-direct').textContent = listing.action === 'Buy' ? 'Sell at listed price' : 'Buy at listed price';
+  $('trade-error').textContent = '';
+  updateTradeTotal();
+  $('listing-dialog').showModal();
+}
+
+function tradeAmount(quantity, price) {
+  const cents = Math.round(price * 100) * quantity;
+  return Number.isSafeInteger(cents) && cents > 0 ? cents / 100 : null;
+}
+
+function updateTradeTotal() {
+  const quantity = $('trade-quantity');
+  const price = $('trade-price');
+  const total = tradeAmount(quantity.valueAsNumber, price.valueAsNumber);
+  $('trade-total').textContent = quantity.validity.valid && price.validity.valid && total
+    ? 'Total at entered price · ' + money(total)
+    : 'Enter a valid quantity and price to see the total.';
+}
+
+function readTrades() {
+  const trades = JSON.parse(localStorage.getItem(TRADE_KEY) ?? '[]');
+  if (!Array.isArray(trades)) throw new TypeError('Invalid marketplace activity');
+  return trades;
+}
+
+function submitTrade(event) {
+  event.preventDefault();
+  const offer = event.submitter?.id === 'trade-offer';
+  const quantity = $('trade-quantity').valueAsNumber;
+  const price = offer ? $('trade-price').valueAsNumber : activeListing.price;
+  const total = tradeAmount(quantity, price);
+  if (!total) {
+    $('trade-error').textContent = 'Enter a quantity and price with a valid total.';
+    return;
+  }
+  const trade = {
+    id: crypto.randomUUID(),
+    product: activeListing.product, unit: activeListing.unit, quantity, price, total,
+    action: activeListing.action === 'Buy' ? 'Sell' : 'Buy',
+    status: offer ? 'Offer pending' : 'Demo order recorded',
+    note: $('trade-note').value.trim()
+  };
+  try {
+    const trades = readTrades();
+    trades.unshift(trade);
+    localStorage.setItem(TRADE_KEY, JSON.stringify(trades));
+  } catch {
+    $('trade-error').textContent = 'Could not save this action. Check whether browser storage is available.';
+    return;
+  }
+  renderTradeActivity();
+  $('listing-dialog').close();
+  toast(trade.status + ' in this browser.');
+}
+
+function renderTradeActivity() {
+  const box = $('market-activity');
+  box.replaceChildren();
+  try {
+    const trades = readTrades();
+    if (!trades.length) box.textContent = 'No marketplace activity yet.';
+    for (const trade of trades) {
+      const card = document.createElement('div');
+      card.className = 'alert';
+      const content = document.createElement('div');
+      const title = document.createElement('b');
+      title.textContent = trade.action + ' · ' + trade.product;
+      const details = document.createElement('small');
+      details.textContent = trade.status + ' · ' + trade.quantity + ' × ' + money(trade.price) + ' ' + trade.unit + ' · ' + money(trade.total);
+      content.append(title, details);
+      if (trade.note) {
+        const note = document.createElement('p');
+        note.textContent = trade.note;
+        content.append(note);
+      }
+      card.append(content);
+      if (trade.id && trade.status === 'Offer pending') {
+        card.append(irrigationButton('Withdraw offer', 'btn btn-sm', () => updateLocalOffer(trade.id)));
+      }
+      box.append(card);
+    }
+  } catch {
+    box.textContent = 'Could not load marketplace activity.';
+  }
+}
+
 const FARM_KEY='agriallyFarmRecordsV1';
 function getFarmRecords(){try{return JSON.parse(localStorage.getItem(FARM_KEY)||'[]')}catch(e){return[]}}
 function money(n){return'₹'+(Number(n)||0).toLocaleString('en-IN',{maximumFractionDigits:2})}
 function saveFarmRecord(){const crop=$('record-crop').value.trim(),date=$('record-date').value,quantity=Number($('record-quantity').value),cost=Number($('record-cost').value),revenue=Number($('record-revenue').value),nextCost=Number($('record-next-cost').value||0),disease=$('record-disease').value,times=Number($('record-times').value||0),lossQty=Number($('record-loss-quantity').value||0),lossCost=Number($('record-loss-cost').value||0);if(!crop||!date||$('record-quantity').value===''||$('record-cost').value===''||$('record-revenue').value===''||[quantity,cost,revenue,nextCost,times,lossQty,lossCost].some(v=>!Number.isFinite(v)||v<0)){toast('Enter crop, date, quantity and valid non-negative money/count values.');return}const item={id:Date.now(),period:$('record-period').value,date,crop,quantity,cost,revenue,profit:revenue-cost,nextCost,disease,times,lossQty,lossCost,notes:$('record-notes').value.trim()};const records=getFarmRecords();records.unshift(item);try{localStorage.setItem(FARM_KEY,JSON.stringify(records))}catch(e){toast('Could not save. Browser storage may be unavailable.');return}renderFarmRecords();$('record-result').textContent='Saved. Estimated profit/loss: '+money(item.profit)+'. Next cycle input budget: '+money(item.nextCost)+'.';$('record-result').classList.add('show');toast('Farm record saved.')}
 function renderFarmRecords(){const records=getFarmRecords(),filter=$('record-filter')?.value||'all',shown=records.filter(r=>filter==='all'||r.period===filter);$('ledger-harvest').textContent=records.reduce((s,r)=>s+r.quantity,0).toLocaleString('en-IN')+' g';$('ledger-cost').textContent=money(records.reduce((s,r)=>s+r.cost,0));$('ledger-profit').textContent=money(records.reduce((s,r)=>s+r.profit,0));$('ledger-loss').textContent=money(records.reduce((s,r)=>s+r.lossCost,0));const box=$('record-list');box.innerHTML='';if(!shown.length){const p=document.createElement('p');p.className='sub';p.textContent='No records for this filter yet.';box.append(p);return}shown.forEach(r=>{const el=document.createElement('div');el.className='alert';const ic=document.createElement('div');ic.className='alert-icon green';ic.textContent='🌾';const body=document.createElement('div');const b=document.createElement('b');b.textContent=r.crop+' · '+r.date+' ('+r.period+')';const sm=document.createElement('small');sm.textContent='Harvest '+Number(r.quantity).toLocaleString('en-IN')+' g · Production '+money(r.cost)+' · Sales '+money(r.revenue)+' · Profit/loss '+money(r.profit);const p=document.createElement('p');p.textContent='Next cycle: '+money(r.nextCost)+' · Problem: '+r.disease+' · Times: '+r.times+' · Loss: '+Number(r.lossQty).toLocaleString('en-IN')+' g / '+money(r.lossCost)+(r.notes?' · Notes: '+r.notes:'');body.append(b,sm,p);el.append(ic,body);box.append(el)})}
 function exportFarmRecords(){const records=getFarmRecords();if(!records.length){toast('No farm records to export.');return}const cols=['period','date','crop','quantity_grams','production_cost_INR','sales_revenue_INR','profit_loss_INR','next_cycle_cost_INR','disease_or_problem','times_seen','loss_grams','loss_cost_INR','notes'];const quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const csv=[cols.join(','),...records.map(r=>[r.period,r.date,r.crop,r.quantity,r.cost,r.revenue,r.profit,r.nextCost,r.disease,r.times,r.lossQty,r.lossCost,r.notes].map(quote).join(','))].join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));const a=document.createElement('a');a.href=url;a.download='agrially-farm-records.csv';a.click();URL.revokeObjectURL(url);toast('CSV export prepared.')}
-function clearFarmRecords(){if(!confirm('Delete all farm records saved in this browser? Export a backup first if needed.'))return;localStorage.removeItem(FARM_KEY);renderFarmRecords();toast('Local farm records cleared.')}
+function clearFarmRecords(){if(!confirm(uiText('Delete all farm records saved in this browser? Export a backup first if needed.')))return;localStorage.removeItem(FARM_KEY);renderFarmRecords();toast('Local farm records cleared.')}
 $('record-filter').addEventListener('change',renderFarmRecords);renderFarmRecords();
 const DISEASE_HISTORY_KEY='agriallyDiseaseHistoryV1';
 function getDiseaseHistory(){try{return JSON.parse(localStorage.getItem(DISEASE_HISTORY_KEY)||'[]')}catch(e){return[]}}
-function saveDiseaseIncident(){const date=$('dh-date').value,crop=$('dh-crop').value.trim(),problem=$('dh-problem').value,cause=$('dh-cause').value,times=Number($('dh-times').value),status=$('dh-status').value,area=Number($('dh-area').value||0),loss=Number($('dh-loss').value||0),treatment=$('dh-treatment').value.trim(),outcome=$('dh-outcome').value.trim();if(!date||!crop||!Number.isInteger(times)||times<1||!Number.isFinite(area)||area<0||!Number.isFinite(loss)||loss<0){toast('Enter date, crop, a whole-number occurrence count and valid non-negative loss values.');return}const item={id:Date.now(),date,crop,problem,cause,times,status,area,loss,treatment,outcome};const all=getDiseaseHistory();all.unshift(item);try{localStorage.setItem(DISEASE_HISTORY_KEY,JSON.stringify(all))}catch(e){toast('Could not save history; browser storage may be unavailable.');return}renderDiseaseHistory();$('dh-result').textContent='Incident saved. '+problem+' has '+times+' occurrence(s) recorded for '+crop+'.';$('dh-result').classList.add('show');toast('Disease incident saved locally.')}
+function saveDiseaseIncident(){const date=$('dh-date').value,crop=$('dh-crop').value.trim(),problem=$('dh-problem').value,cause=$('dh-cause').value,times=Number($('dh-times').value),status=$('dh-status').value,area=Number($('dh-area').value||0),loss=Number($('dh-loss').value||0),treatment=$('dh-treatment').value.trim(),outcome=$('dh-outcome').value.trim();if(!date||!crop||!Number.isInteger(times)||times<1||!Number.isFinite(area)||area<0||!Number.isFinite(loss)||loss<0){toast('Enter date, crop, a whole-number occurrence count and valid non-negative loss values.');return}const item={id:Date.now(),date,crop,problem,cause,times,status,area,loss,treatment,outcome};const all=getDiseaseHistory();all.unshift(item);try{localStorage.setItem(DISEASE_HISTORY_KEY,JSON.stringify(all))}catch(e){toast('Could not save history; browser storage may be unavailable.');return}renderDiseaseHistory();updateFarmMetrics();$('dh-result').textContent='Incident saved. '+problem+' has '+times+' occurrence(s) recorded for '+crop+'.';$('dh-result').classList.add('show');toast('Disease incident saved locally.')}
 function getHistoryBasedReminders(){const all=getDiseaseHistory(),groups={};all.forEach(x=>{if(!x.crop||!x.problem||!x.date)return;const d=new Date(x.date+'T12:00:00');if(Number.isNaN(d.getTime())||d>new Date())return;const key=x.crop.trim().toLowerCase()+'||'+x.problem;if(!groups[key])groups[key]={crop:x.crop.trim(),problem:x.problem,dates:[]};groups[key].dates.push(x.date)});const today=new Date();today.setHours(0,0,0,0);const out=[];Object.values(groups).forEach(g=>{const dates=[...new Set(g.dates)].sort();if(dates.length<2)return;const gaps=[];for(let i=1;i<dates.length;i++){const a=new Date(dates[i-1]+'T12:00:00'),b=new Date(dates[i]+'T12:00:00');const days=Math.round((b-a)/86400000);if(days>0)gaps.push(days)}if(!gaps.length)return;const avg=Math.max(1,Math.round(gaps.reduce((a,b)=>a+b,0)/gaps.length)),last=new Date(dates[dates.length-1]+'T12:00:00'),next=new Date(last);next.setDate(next.getDate()+avg);const daysUntil=Math.ceil((new Date(next.getFullYear(),next.getMonth(),next.getDate())-today)/86400000);out.push({...g,nextDate:next,avgGap:avg,daysUntil,occurrences:dates.length})});return out.sort((a,b)=>a.daysUntil-b.daysUntil)}
 function renderDiseaseReminders(){const box=$('dh-reminders');if(!box)return;box.innerHTML='';const items=getHistoryBasedReminders();if(!items.length){const p=document.createElement('p');p.className='sub';p.textContent='Not enough history yet. Record the same crop and disease/pest on at least two different dates.';box.append(p);return}items.forEach(r=>{const el=document.createElement('div');el.className='alert';const ic=document.createElement('div');ic.className='alert-icon '+(r.daysUntil<=7?'red':'green');ic.textContent=r.daysUntil<=7?'🔔':'🌱';const body=document.createElement('div');const b=document.createElement('b');b.textContent=r.crop+' · '+r.problem;const sm=document.createElement('small');sm.textContent='Estimated next recurrence: '+r.nextDate.toLocaleDateString('en-IN')+' · Based on '+r.occurrences+' distinct recorded dates';const p=document.createElement('p');p.textContent=(r.daysUntil<0?'Estimated date passed '+Math.abs(r.daysUntil)+' day(s) ago.':r.daysUntil===0?'Estimated recurrence date is today.':r.daysUntil<=7?'Upcoming in about '+r.daysUntil+' day(s).':'About '+r.daysUntil+' days away.')+' Past reports averaged '+r.avgGap+' days apart. Inspect the crop; this is a reminder, not a diagnosis.';body.append(b,sm,p);el.append(ic,body);box.append(el)})}
 async function enableDiseaseNotifications(){if(!('Notification'in window)){toast('This browser does not support notifications.');return}try{const permission=await Notification.requestPermission();if(permission!=='granted'){toast('Notifications were not enabled.');return}const due=getHistoryBasedReminders().filter(r=>r.daysUntil<=7);if(!due.length){toast('Notifications enabled. No reminders due within 7 days.');return}due.forEach(r=>new Notification('AgriAlly crop-history reminder',{body:r.crop+' · '+r.problem+': estimated recurrence '+(r.daysUntil<0?'was '+Math.abs(r.daysUntil)+' day(s) ago':r.daysUntil===0?'is today':'in '+r.daysUntil+' day(s)')+'. Please inspect your crop.'}));toast('History-based reminder notification(s) sent.')}catch(e){toast('Could not enable notifications in this browser.')}}
-function renderDiseaseHistory(){const all=getDiseaseHistory(),cropFilter=($('dh-filter-crop')?.value||'').trim().toLowerCase(),problemFilter=$('dh-filter-problem')?.value||'all',shown=all.filter(x=>(!cropFilter||x.crop.toLowerCase().includes(cropFilter))&&(problemFilter==='all'||x.problem===problemFilter));$('dh-total').textContent=all.length.toLocaleString('en-IN');$('dh-affected').textContent=all.reduce((n,x)=>n+x.times,0).toLocaleString('en-IN');$('dh-destroyed').textContent=all.filter(x=>x.status==='Crop/plant destroyed').reduce((n,x)=>n+x.times,0).toLocaleString('en-IN');$('dh-loss').textContent=all.reduce((n,x)=>n+x.loss,0).toLocaleString('en-IN')+' g';const box=$('dh-summary');box.innerHTML='';if(!shown.length){const p=document.createElement('p');p.className='sub';p.textContent='No matching history. Add an incident or change the filters.';box.append(p);renderDiseaseReminders();return}const grouped={};shown.forEach(x=>{const key=x.crop+'||'+x.problem+'||'+x.cause;if(!grouped[key])grouped[key]={crop:x.crop,problem:x.problem,cause:x.cause,times:0,destroyed:0,loss:0,incidents:0};const g=grouped[key];g.times+=x.times;g.incidents++;g.loss+=x.loss;if(x.status==='Crop/plant destroyed')g.destroyed+=x.times});Object.values(grouped).sort((a,b)=>b.times-a.times).forEach(g=>{const el=document.createElement('div');el.className='alert';const ic=document.createElement('div');ic.className='alert-icon red';ic.textContent='🦠';const body=document.createElement('div');const b=document.createElement('b');b.textContent=g.crop+' · '+g.problem;const sm=document.createElement('small');sm.textContent=g.cause+' · '+g.incidents+' incident record(s)';const p=document.createElement('p');p.textContent='Occurrences recorded: '+g.times+' · Destroyed events: '+g.destroyed+' · Estimated loss: '+g.loss.toLocaleString('en-IN')+' g';body.append(b,sm,p);const matching=shown.filter(x=>x.crop===g.crop&&x.problem===g.problem&&x.cause===g.cause).sort((a,b)=>b.date.localeCompare(a.date));matching.forEach(x=>{const detail=document.createElement('p');detail.style.cssText='font-size:12px;color:#526457;margin-top:7px';detail.textContent=x.date+' · '+x.status+(x.area?' · Area '+x.area+' acres':'')+(x.treatment?' · Treatment: '+x.treatment:' · Treatment: not entered')+(x.outcome?' · Outcome: '+x.outcome:'');body.append(detail)});el.append(ic,body);box.append(el)});renderDiseaseReminders();}
+function renderDiseaseHistory(){const all=getDiseaseHistory(),cropFilter=($('dh-filter-crop')?.value||'').trim().toLowerCase(),problemFilter=$('dh-filter-problem')?.value||'all',shown=all.filter(x=>(!cropFilter||x.crop.toLowerCase().includes(cropFilter))&&(problemFilter==='all'||x.problem===problemFilter));$('dh-total').textContent=all.length.toLocaleString('en-IN');$('dh-affected').textContent=all.reduce((n,x)=>n+x.times,0).toLocaleString('en-IN');$('dh-destroyed').textContent=all.filter(x=>x.status==='Crop/plant destroyed').reduce((n,x)=>n+x.times,0).toLocaleString('en-IN');$('dh-loss-total').textContent=all.reduce((n,x)=>n+x.loss,0).toLocaleString('en-IN')+' g';const box=$('dh-summary');box.innerHTML='';if(!shown.length){const p=document.createElement('p');p.className='sub';p.textContent='No matching history. Add an incident or change the filters.';box.append(p);renderDiseaseReminders();return}const grouped={};shown.forEach(x=>{const key=x.crop+'||'+x.problem+'||'+x.cause;if(!grouped[key])grouped[key]={crop:x.crop,problem:x.problem,cause:x.cause,times:0,destroyed:0,loss:0,incidents:0};const g=grouped[key];g.times+=x.times;g.incidents++;g.loss+=x.loss;if(x.status==='Crop/plant destroyed')g.destroyed+=x.times});Object.values(grouped).sort((a,b)=>b.times-a.times).forEach(g=>{const el=document.createElement('div');el.className='alert';const ic=document.createElement('div');ic.className='alert-icon red';ic.textContent='🦠';const body=document.createElement('div');const b=document.createElement('b');b.textContent=g.crop+' · '+g.problem;const sm=document.createElement('small');sm.textContent=g.cause+' · '+g.incidents+' incident record(s)';const p=document.createElement('p');p.textContent='Occurrences recorded: '+g.times+' · Destroyed events: '+g.destroyed+' · Estimated loss: '+g.loss.toLocaleString('en-IN')+' g';body.append(b,sm,p);const matching=shown.filter(x=>x.crop===g.crop&&x.problem===g.problem&&x.cause===g.cause).sort((a,b)=>b.date.localeCompare(a.date));matching.forEach(x=>{const detail=document.createElement('p');detail.style.cssText='font-size:12px;color:#526457;margin-top:7px';detail.textContent=x.date+' · '+x.status+(x.area?' · Area '+x.area+' acres':'')+(x.treatment?' · Treatment: '+x.treatment:' · Treatment: not entered')+(x.outcome?' · Outcome: '+x.outcome:'');body.append(detail)});el.append(ic,body);box.append(el)});renderDiseaseReminders();}
 function exportDiseaseHistory(){const all=getDiseaseHistory();if(!all.length){toast('No disease history to export.');return}const cols=['date','crop','disease_or_factor','suspected_cause_type','occurrences','crop_impact_status','area_affected_acres','estimated_loss_grams','treatment_or_action','outcome_followup'];const quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const csv=[cols.join(','),...all.map(x=>[x.date,x.crop,x.problem,x.cause,x.times,x.status,x.area,x.loss,x.treatment,x.outcome].map(quote).join(','))].join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));const a=document.createElement('a');a.href=url;a.download='agrially-disease-history.csv';a.click();URL.revokeObjectURL(url);toast('Disease history CSV prepared.')}
-function clearDiseaseHistory(){if(!confirm('Delete all disease history saved in this browser? Export a backup first if needed.'))return;localStorage.removeItem(DISEASE_HISTORY_KEY);renderDiseaseHistory();toast('Disease history cleared.')}
+function clearDiseaseHistory(){if(!confirm(uiText('Delete all disease history saved in this browser? Export a backup first if needed.')))return;localStorage.removeItem(DISEASE_HISTORY_KEY);renderDiseaseHistory();updateFarmMetrics();toast('Disease history cleared.')}
 $('dh-filter-crop').addEventListener('input',renderDiseaseHistory);$('dh-filter-problem').addEventListener('change',renderDiseaseHistory);renderDiseaseHistory();
 $('language').addEventListener('change',()=>toast('Language selected for voice playback.'));
+$('market-category').addEventListener('change', renderListings);
+$('trade-form').addEventListener('input', updateTradeTotal);
+$('trade-form').addEventListener('submit', submitTrade);
+$('trade-direct').addEventListener('click', () => { $('trade-price').value = activeListing.price; });
+$('close-listing').addEventListener('click', () => $('listing-dialog').close());
+renderListings();
+renderTradeActivity();
+window.addEventListener('storage', event => {
+  if (event.key === LISTINGS_KEY || event.key === null) renderListings();
+  if (event.key === TRADE_KEY || event.key === null) renderTradeActivity();
+});
 </script>
+<script src="crop-doctor.js"></script>
+<script src="crop-voice.js"></script>
+<script src="irrigation.js"></script>
+<script src="water-directory.js"></script>
+<script src="nearby-water.js"></script>
+<script src="drone-scan.js"></script>
+<script src="interface-language.js"></script>
+<script src="farm-mvp.js"></script>
 </body>
 </html>
